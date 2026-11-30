@@ -11,10 +11,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -22,10 +22,27 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Prepare Capacitor Android
+      - name: Find HTML & Prepare Capacitor Android
         run: |
           mkdir -p www
-          cp index.html www/index.html
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z" || true; done
+          HTML_FILE=$(find . -maxdepth 4 -name "index.html" ! -path "./www/*" ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
+          if [ -z "$HTML_FILE" ]; then
+            HTML_FILE=$(find . -maxdepth 4 -name "*.html" ! -path "./www/*" ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
+          fi
+          if [ -z "$HTML_FILE" ]; then
+            echo "ERROR: No HTML file found in repository!"
+            ls -la
+            exit 1
+          fi
+          echo "Using HTML file: $HTML_FILE"
+          cp "$HTML_FILE" www/index.html
+          if [ ! -f package.json ]; then
+            echo '{"name":"my-fit-pro","version":"1.0.0","dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}' > package.json
+          fi
+          if [ ! -f capacitor.config.json ]; then
+            echo '{"appId":"com.myfitpro.app","appName":"MY FIT PRO","webDir":"www"}' > capacitor.config.json
+          fi
           npm install --no-audit --no-fund
           rm -rf android
           npx cap add android
