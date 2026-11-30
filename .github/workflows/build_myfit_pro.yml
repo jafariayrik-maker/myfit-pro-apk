@@ -30,12 +30,6 @@ jobs:
           if [ -z "$HTML_FILE" ]; then
             HTML_FILE=$(find . -maxdepth 4 -name "*.html" ! -path "./www/*" ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
           fi
-          if [ -z "$HTML_FILE" ]; then
-            echo "ERROR: No HTML file found in repository!"
-            ls -la
-            exit 1
-          fi
-          echo "Using HTML file: $HTML_FILE"
           cp "$HTML_FILE" www/index.html
           if [ ! -f package.json ]; then
             echo '{"name":"my-fit-pro","version":"1.0.0","dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}' > package.json
@@ -47,6 +41,21 @@ jobs:
           rm -rf android
           npx cap add android
           npx cap sync android
+
+      - name: Generate Official Android App Icon & Splash
+        run: |
+          ICON_FILE=$(find . -maxdepth 4 -name "icon-512.png" ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
+          if [ -n "$ICON_FILE" ]; then
+            echo "Applying icon from: $ICON_FILE"
+            mkdir -p assets
+            cp "$ICON_FILE" assets/icon-only.png
+            cp "$ICON_FILE" assets/icon-foreground.png
+            cp "$ICON_FILE" assets/icon-background.png
+            cp "$ICON_FILE" assets/splash.png
+            npx -y @capacitor/assets generate --android --iconBackgroundColor '#0b1120' --splashBackgroundColor '#0b1120'
+          else
+            echo "WARNING: icon-512.png not found"
+          fi
 
       - name: Build Android APK
         run: |
